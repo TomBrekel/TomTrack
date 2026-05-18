@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0e14">
+<title>TomTrack</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0a0e14;
+    --bg-card: #131820;
+    --bg-card-hi: #1a2030;
+    --border: #232a38;
+    --text: #e6e9ef;
+    --text-dim: #8892a6;
+    --text-soft: #5a6478;
+    --accent: #4ade80;
+    --accent-dim: #166534;
+    --warn: #fbbf24;
+    --danger: #ef4444;
+    --shadow: 0 2px 8px rgba(0,0,0,.4);
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  body {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 16px 14px 100px;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  header h1 {
+    font-family: 'SF Mono', 'Monaco', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  header h1 .dot { color: var(--accent); }
+
+  header .date {
+    font-family: 'SF Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+  }
+  .tab {
+    flex: 1;
+    padding: 9px 4px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .15s;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .tab.active {
+    background: var(--bg-card-hi);
+    color: var(--accent);
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: 'SF Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .stat-target {
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-left: 4px;
+  }
+  .stat-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .stat-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width .3s;
+  }
+  .stat-fill.over { background: var(--warn); }
+
+  .section {
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 10px;
+    padding-left: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title .time {
+    font-family: 'SF Mono', monospace;
+    color: var(--accent);
+  }
+
+  .item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .item:active { transform: scale(0.98); }
+  .item.done {
+    background: var(--bg-card);
+    border-color: var(--accent-dim);
+  }
+  .item.done .item-name { color: var(--text-soft); text-decoration: line-through; }
+  .item.done .item-meta { color: var(--text-soft); }
+
+  .check {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all .15s;
+  }
+  .item.done .check {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .check svg { display: none; width: 14px; height: 14px; }
+  .item.done .check svg { display: block; }
+
+  .item-body { flex: 1; min-width: 0; }
+  .item-name { font-size: 14px; font-weight: 500; line-height: 1.35; }
+  .item-meta {
+    font-family: 'SF Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 3px;
+  }
+
+  .item-toggle {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .weight-input {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .weight-input input {
+    flex: 1;
+    background: var(--bg-card-hi);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'SF Mono', monospace;
+    font-size: 18px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    outline: none;
+    text-align: center;
+  }
+  .weight-input input:focus { border-color: var(--accent); }
+  .btn {
+    background: var(--accent);
+    color: #0a0e14;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn:disabled { opacity: .4; }
+  .btn.ghost {
+    background: var(--bg-card);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  .weight-log {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .weight-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 10px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    align-items: center;
+  }
+  .weight-row:last-child { border-bottom: none; }
+  .weight-row .date { color: var(--text-dim); font-family: 'SF Mono', monospace; font-size: 12px; }
+  .weight-row .kg { font-family: 'SF Mono', monospace; font-weight: 600; }
+  .weight-row .del {
+    background: none; border: none; color: var(--text-soft); cursor: pointer; padding: 4px 8px; font-size: 14px;
+  }
+  .weight-row .delta { font-size: 11px; color: var(--text-soft); margin-left: 6px; }
+  .weight-row .delta.down { color: var(--accent); }
+  .weight-row .delta.up { color: var(--danger); }
+
+  .empty {
+    text-align: center;
+    color: var(--text-soft);
+    padding: 30px 20px;
+    font-size: 13px;
+  }
+
+  .schema-day {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .schema-day h3 {
+    font-family: 'SF Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+  .schema-meal {
+    font-size: 13px;
+    margin-bottom: 6px;
+    padding-left: 60px;
+    position: relative;
+    line-height: 1.4;
+  }
+  .schema-meal .t {
+    position: absolute;
+    left: 0;
+    font-family: 'SF Mono', monospace;
+    color: var(--text-dim);
+    font-size: 11px;
+    top: 1px;
+  }
+  .schema-meal small { color: var(--text-dim); font-size: 11px; }
+
+  .footer-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .footer-actions .btn { flex: 1; }
+
+  .day-selector {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+  .day-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: 'SF Mono', monospace;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .day-btn.active { background: var(--accent); color: #0a0e14; border-color: var(--accent); font-weight: 700; }
+  .day-btn.today::after { content: '·'; color: var(--warn); margin-left: 4px; }
+
+  .toggle-pill {
+    display: inline-flex;
+    background: var(--bg-card-hi);
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  .toggle-pill button {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+  }
+  .toggle-pill button.active { background: var(--bg-card); color: var(--accent); }
+
+  .shop-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .shop-item.bought { opacity: 0.5; }
+  .shop-item.bought .shop-name { text-decoration: line-through; }
+  .shop-body { flex: 1; }
+  .shop-name { font-size: 14px; font-weight: 500; }
+  .shop-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .shop-price { font-family: 'SF Mono', monospace; font-size: 12px; color: var(--accent); }
+
+  .info-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--warn);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+  .info-card strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Tom<span class="dot">.</span>Track</h1>
+  <div class="date" id="today-date"></div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-view="today">Vandaag</div>
+  <div class="tab" data-view="stats">Stats</div>
+  <div class="tab" data-view="shop">Shop</div>
+  <div class="tab" data-view="schema">Schema</div>
+</div>
+
+<!-- VANDAAG -->
+<div class="view active" id="view-today">
+
+  <div class="summary">
+    <div class="stat-card">
+      <div class="stat-label">Calorieën</div>
+      <div class="stat-value" id="kcal-val">0<span class="stat-target" id="kcal-target">/ 2300</span></div>
+      <div class="stat-bar"><div class="stat-fill" id="kcal-fill"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Eiwit (g)</div>
+      <div class="stat-value" id="prot-val">0<span class="stat-target">/ 200</span></div>
+      <div class="stat-bar"><div class="stat-fill" id="prot-fill"></div></div>
+    </div>
+  </div>
+
+  <div class="toggle-pill" id="day-toggle">
+    <button class="active" data-type="training">Trainingsdag</button>
+    <button data-type="rest">Rustdag</button>
+    <button data-type="match">Wedstrijd</button>
+  </div>
+
+  <div id="checklist"></div>
+
+  <div class="footer-actions">
+    <button class="btn ghost" id="reset-day">Reset dag</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="view" id="view-stats">
+  <div class="summary">
+    <div class="stat-card">
+      <div class="stat-label">Laatste gewicht</div>
+      <div class="stat-value" id="last-weight">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">7-daags gem.</div>
+      <div class="stat-value" id="avg-weight">—</div>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div class="stat-card">
+      <div class="stat-label">Start gewicht</div>
+      <div class="stat-value" id="start-weight">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Totaal kwijt</div>
+      <div class="stat-value" id="total-lost">—</div>
+    </div>
+  </div>
+
+  <div class="info-card">
+    <strong>Tip:</strong> weeg jezelf 's ochtends nuchter na de wc. Gebruik het 7-daags gemiddelde, geen losse dagen. Doel: 0,6-0,8 kg/week.
+  </div>
+
+  <div class="weight-input">
+    <input type="number" id="weight-in" placeholder="98.4" step="0.1" inputmode="decimal">
+    <button class="btn" id="add-weight">Opslaan</button>
+  </div>
+
+  <div class="weight-log" id="weight-log"></div>
+</div>
+
+<!-- SHOPPING -->
+<div class="view" id="view-shop">
+  <div class="info-card">
+    Aankopen bij <strong>Vitakruid.nl</strong>, <strong>Bol.com</strong>, of <strong>Mattisson</strong> webshops. Vermijd huismerk H&amp;B. Vink af na aanschaf.
+  </div>
+  <div id="shop-list"></div>
+
+  <div class="section" style="margin-top: 24px;">
+    <div class="section-title">Heb je al ✓</div>
+    <div id="have-list"></div>
+  </div>
+</div>
+
+<!-- SCHEMA -->
+<div class="view" id="view-schema">
+  <div class="info-card">
+    <strong>Doel:</strong> 90-85 kg in 3 maanden, spierbehoud. 2200-2400 kcal, 180-200g eiwit per dag.
+  </div>
+
+  <div class="schema-day">
+    <h3>Trainingsdag (3x/week kracht)</h3>
+    <div class="schema-meal"><span class="t">08:30</span>100g Upfront eiwit oats + creatine 5g + Vit D + visolie + selenium <small>(440 kcal, 28g)</small></div>
+    <div class="schema-meal"><span class="t">10:15</span>4 eieren + halve maiswafel pak + appel <small>(480 kcal, 28g)</small></div>
+    <div class="schema-meal"><span class="t">12:30</span>500g magere kwark + scoop Overload whey + bessen <small>(370 kcal, 62g)</small></div>
+    <div class="schema-meal"><span class="t">15:00</span>Cup a Soup + 20g amandelen <small>(180 kcal, 6g)</small></div>
+    <div class="schema-meal"><span class="t">19:30</span>200g low fat kip + 80g rijst + groente + magnesium + zink <small>(620 kcal, 55g)</small></div>
+    <div class="schema-meal"><span class="t">19:45</span>Upfront electrolytes in 500ml water</div>
+    <div class="schema-meal"><span class="t">20:00</span>Krachttraining</div>
+    <div class="schema-meal"><span class="t">21:30</span>250g magere kwark + scoop whey <small>(220 kcal, 50g)</small></div>
+    <div class="schema-meal"><span class="t">23:30</span>L-theanine (opt) + Eutyrox lege maag</div>
+    <div class="schema-meal" style="border-top:1px solid var(--border); padding-top:8px; margin-top:8px;"><strong>Totaal: ~2310 kcal · 229g eiwit</strong></div>
+  </div>
+
+  <div class="schema-day">
+    <h3>Rustdag</h3>
+    <div class="schema-meal"><span class="t">08:30</span>100g eiwit oats + creatine + supplementen <small>(440 kcal, 28g)</small></div>
+    <div class="schema-meal"><span class="t">10:15</span>4 eieren + appel <small>(380 kcal, 28g)</small></div>
+    <div class="schema-meal"><span class="t">12:30</span>400g kwark + half scoop whey + bessen <small>(300 kcal, 50g)</small></div>
+    <div class="schema-meal"><span class="t">15:00</span>Cup a Soup + handje noten <small>(180 kcal, 6g)</small></div>
+    <div class="schema-meal"><span class="t">19:30</span>200g kip + 60g rijst + groente + Mg + Zn <small>(540 kcal, 55g)</small></div>
+    <div class="schema-meal"><span class="t">21:00</span>200g skyr <small>(120 kcal, 22g)</small></div>
+    <div class="schema-meal"><span class="t">23:30</span>L-theanine (opt) + Eutyrox</div>
+    <div class="schema-meal" style="border-top:1px solid var(--border); padding-top:8px; margin-top:8px;"><strong>Totaal: ~1960 kcal · 189g eiwit</strong></div>
+  </div>
+
+  <div class="schema-day">
+    <h3>Wedstrijddag voetbal</h3>
+    <div class="schema-meal"><span class="t">Algemeen</span>+30g rijst extra bij avondeten als wedstrijd 's avonds is</div>
+    <div class="schema-meal"><span class="t">Pre-match</span>Electrolytes-sachet 15 min van tevoren</div>
+    <div class="schema-meal"><span class="t">In rust</span>Sippen van electrolytes-fles</div>
+    <div class="schema-meal"><span class="t">Post-match</span>250g kwark + scoop whey (zelfs als laat)</div>
+    <div class="schema-meal"><span class="t">⚠</span>Eutyrox: minimaal 3u na laatste eten</div>
+  </div>
+
+  <div class="schema-day">
+    <h3>Voetbaltraining (partijtje)</h3>
+    <div class="schema-meal">Behandel als trainingsdag, electrolytes erbij. Minder zwaar dan wedstrijd, hetzelfde eetschema werkt prima.</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ===== DATA =====
+const MEALS = {
+  training: [
+    { id: 'tr1', time: '08:30', name: 'Eiwit oats + creatine + Vit D + visolie + selenium', kcal: 440, prot: 28, section: 'Ontbijt' },
+    { id: 'tr2', time: '10:15', name: '4 eieren + halve maiswafel pak + appel', kcal: 480, prot: 28, section: 'Pauze 1' },
+    { id: 'tr3', time: '12:30', name: '500g magere kwark + scoop whey + bessen', kcal: 370, prot: 62, section: 'Lunch' },
+    { id: 'tr4', time: '15:00', name: 'Cup a Soup + 20g amandelen', kcal: 180, prot: 6, section: 'Middag' },
+    { id: 'tr5', time: '19:30', name: '200g kip + 80g rijst + groente + Mg + Zn', kcal: 620, prot: 55, section: 'Avondeten' },
+    { id: 'tr6', time: '19:45', name: 'Upfront electrolytes 500ml', kcal: 0, prot: 0, section: 'Pre-workout' },
+    { id: 'tr7', time: '20:00', name: 'Krachttraining gedaan', kcal: 0, prot: 0, section: 'Training' },
+    { id: 'tr8', time: '21:30', name: '250g kwark + scoop whey post-workout', kcal: 220, prot: 50, section: 'Post-workout' },
+    { id: 'tr9', time: '23:30', name: 'L-theanine (opt) + Eutyrox lege maag', kcal: 0, prot: 0, section: 'Voor slapen' }
+  ],
+  rest: [
+    { id: 'rs1', time: '08:30', name: 'Eiwit oats + creatine + Vit D + visolie + selenium', kcal: 440, prot: 28, section: 'Ontbijt' },
+    { id: 'rs2', time: '10:15', name: '4 eieren + appel', kcal: 380, prot: 28, section: 'Pauze 1' },
+    { id: 'rs3', time: '12:30', name: '400g kwark + half scoop whey + bessen', kcal: 300, prot: 50, section: 'Lunch' },
+    { id: 'rs4', time: '15:00', name: 'Cup a Soup + handje noten', kcal: 180, prot: 6, section: 'Middag' },
+    { id: 'rs5', time: '19:30', name: '200g kip + 60g rijst + groente + Mg + Zn', kcal: 540, prot: 55, section: 'Avondeten' },
+    { id: 'rs6', time: '21:00', name: '200g skyr', kcal: 120, prot: 22, section: 'Avondsnack' },
+    { id: 'rs7', time: '23:30', name: 'L-theanine (opt) + Eutyrox', kcal: 0, prot: 0, section: 'Voor slapen' }
+  ],
+  match: [
+    { id: 'mt1', time: '08:30', name: 'Eiwit oats + creatine + supplementen', kcal: 440, prot: 28, section: 'Ontbijt' },
+    { id: 'mt2', time: '10:15', name: '4 eieren + maiswafels + appel', kcal: 480, prot: 28, section: 'Pauze 1' },
+    { id: 'mt3', time: '12:30', name: '500g kwark + scoop whey + bessen', kcal: 370, prot: 62, section: 'Lunch' },
+    { id: 'mt4', time: '15:00', name: 'Cup a Soup + noten + extra fruit', kcal: 250, prot: 8, section: 'Middag' },
+    { id: 'mt5', time: 'Pre', name: 'Pre-match maaltijd: 200g kip + 110g rijst + groente', kcal: 700, prot: 55, section: 'Pre-match' },
+    { id: 'mt6', time: '-15m', name: 'Electrolytes-sachet', kcal: 0, prot: 0, section: 'Pre-match' },
+    { id: 'mt7', time: 'Match', name: 'Wedstrijd 90 min — sippen electrolytes', kcal: 0, prot: 0, section: 'Wedstrijd' },
+    { id: 'mt8', time: 'Post', name: '300g kwark + scoop whey', kcal: 270, prot: 56, section: 'Post-match' },
+    { id: 'mt9', time: 'Bed', name: 'Eutyrox (≥3u na eten)', kcal: 0, prot: 0, section: 'Voor slapen' }
+  ]
+};
+
+const TARGETS = {
+  training: { kcal: 2310, prot: 200 },
+  rest: { kcal: 1960, prot: 180 },
+  match: { kcal: 2510, prot: 200 }
+};
+
+const SHOP_ITEMS = [
+  { id: 's1', name: 'Selenium 200 mcg', meta: 'Vitakruid Selenium-200 / Solgar', price: '€10-15', want: true },
+  { id: 's2', name: 'Magnesium bisglycinaat 300-400mg', meta: 'Vitakruid / Mattisson — niet oxide', price: '€15-20', want: true },
+  { id: 's3', name: 'Zink bisglycinaat 15-25mg', meta: 'Solgar / Vitakruid', price: '€10-15', want: true },
+  { id: 's4', name: 'L-Theanine 200mg (optioneel)', meta: 'Now Foods / Vitakruid', price: '€10-15', want: true }
+];
+
+const HAVE_ITEMS = [
+  { name: 'Overload Whey Protein Isolate', meta: '28g eiwit/scoop' },
+  { name: 'Overload Lemon visolie', meta: '2670mg EPA+DHA per eetlepel' },
+  { name: 'Overload Creatine Creapure', meta: '5g per dosering' },
+  { name: 'Upfront Eiwit Oats', meta: '25-30g eiwit/100g' },
+  { name: 'Upfront Electrolytes', meta: 'Tijdens sport / wedstrijd' },
+  { name: 'Vitamine D', meta: '1000-2000 IE' },
+  { name: 'Eutyrox', meta: 'Avonds, lege maag' },
+  { name: 'Singulair (montelukast)', meta: 'Astma, avond' },
+  { name: 'Levocetirizine', meta: 'Allergie, avond' }
+];
+
+// ===== STATE =====
+const todayKey = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+};
+
+let state = {
+  dayType: 'training',
+  days: {},   // { '2026-05-12': { type: 'training', done: ['tr1','tr2',...] } }
+  weights: [], // [{date: '2026-05-12', kg: 98.4}]
+  shop: {}    // { 's1': true }
+};
+
+function load() {
+  try {
+    const raw = localStorage.getItem('tomtrack');
+    if (raw) state = Object.assign(state, JSON.parse(raw));
+  } catch(e) { console.error(e); }
+}
+function save() {
+  try { localStorage.setItem('tomtrack', JSON.stringify(state)); }
+  catch(e) { console.error(e); }
+}
+
+function getToday() {
+  const k = todayKey();
+  if (!state.days[k]) state.days[k] = { type: state.dayType, done: [] };
+  return state.days[k];
+}
+
+// ===== RENDER =====
+function fmtDate() {
+  const d = new Date();
+  const days = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+  const months = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+  return days[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()];
+}
+
+function renderChecklist() {
+  const today = getToday();
+  const meals = MEALS[today.type];
+  const target = TARGETS[today.type];
+  const container = document.getElementById('checklist');
+
+  // group by section
+  const sections = {};
+  meals.forEach(m => {
+    if (!sections[m.section]) sections[m.section] = [];
+    sections[m.section].push(m);
+  });
+
+  let html = '';
+  Object.keys(sections).forEach(sec => {
+    const items = sections[sec];
+    const firstTime = items[0].time;
+    html += '<div class="section">';
+    html += '<div class="section-title"><span class="time">' + firstTime + '</span>' + sec + '</div>';
+    items.forEach(m => {
+      const done = today.done.includes(m.id);
+      html += '<div class="item' + (done ? ' done' : '') + '" data-id="' + m.id + '">';
+      html += '<div class="check"><svg viewBox="0 0 14 14" fill="none" stroke="#0a0e14" stroke-width="2.5"><path d="M2 7l3 3 7-7"/></svg></div>';
+      html += '<div class="item-body">';
+      html += '<div class="item-name">' + m.name + '</div>';
+      if (m.kcal || m.prot) {
+        html += '<div class="item-meta">' + m.kcal + ' kcal · ' + m.prot + 'g eiwit</div>';
+      }
+      html += '</div></div>';
+    });
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+
+  // bind
+  container.querySelectorAll('.item').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.id;
+      const today = getToday();
+      const idx = today.done.indexOf(id);
+      if (idx >= 0) today.done.splice(idx, 1);
+      else today.done.push(id);
+      save();
+      renderChecklist();
+      renderTotals();
+    });
+  });
+
+  // update targets in summary
+  document.getElementById('kcal-target').textContent = '/ ' + target.kcal;
+  renderTotals();
+}
+
+function renderTotals() {
+  const today = getToday();
+  const meals = MEALS[today.type];
+  const target = TARGETS[today.type];
+  let kcal = 0, prot = 0;
+  meals.forEach(m => {
+    if (today.done.includes(m.id)) { kcal += m.kcal; prot += m.prot; }
+  });
+  document.getElementById('kcal-val').innerHTML = kcal + '<span class="stat-target">/ ' + target.kcal + '</span>';
+  document.getElementById('prot-val').innerHTML = prot + '<span class="stat-target">/ ' + target.prot + '</span>';
+
+  const kPct = Math.min(100, (kcal / target.kcal) * 100);
+  const pPct = Math.min(100, (prot / target.prot) * 100);
+  const kFill = document.getElementById('kcal-fill');
+  const pFill = document.getElementById('prot-fill');
+  kFill.style.width = kPct + '%';
+  pFill.style.width = pPct + '%';
+  kFill.classList.toggle('over', kcal > target.kcal + 100);
+  pFill.classList.toggle('over', prot > target.prot + 30);
+}
+
+function renderWeights() {
+  const log = document.getElementById('weight-log');
+  if (!state.weights.length) {
+    log.innerHTML = '<div class="empty">Nog geen gewicht bijgehouden.<br>Voeg je eerste meting toe.</div>';
+    document.getElementById('last-weight').textContent = '—';
+    document.getElementById('avg-weight').textContent = '—';
+    document.getElementById('start-weight').textContent = '—';
+    document.getElementById('total-lost').textContent = '—';
+    return;
+  }
+
+  const sorted = [...state.weights].sort((a,b) => b.date.localeCompare(a.date));
+
+  // stats
+  const last = sorted[0];
+  const start = sorted[sorted.length - 1];
+  const recent7 = sorted.slice(0, 7);
+  const avg = recent7.reduce((s,w) => s + w.kg, 0) / recent7.length;
+
+  document.getElementById('last-weight').textContent = last.kg.toFixed(1) + ' kg';
+  document.getElementById('avg-weight').textContent = avg.toFixed(1) + ' kg';
+  document.getElementById('start-weight').textContent = start.kg.toFixed(1) + ' kg';
+  const lost = start.kg - last.kg;
+  document.getElementById('total-lost').textContent = (lost >= 0 ? '-' : '+') + Math.abs(lost).toFixed(1) + ' kg';
+
+  // log
+  let html = '';
+  sorted.forEach((w, i) => {
+    let delta = '';
+    if (i < sorted.length - 1) {
+      const d = w.kg - sorted[i+1].kg;
+      const cls = d < 0 ? 'down' : (d > 0 ? 'up' : '');
+      const sign = d < 0 ? '' : (d > 0 ? '+' : '');
+      delta = '<span class="delta ' + cls + '">' + sign + d.toFixed(1) + '</span>';
+    }
+    const d = new Date(w.date);
+    const dStr = d.getDate() + '/' + (d.getMonth()+1);
+    html += '<div class="weight-row">';
+    html += '<div><span class="date">' + dStr + '</span>' + delta + '</div>';
+    html += '<div class="kg">' + w.kg.toFixed(1) + ' kg</div>';
+    html += '<button class="del" data-date="' + w.date + '">×</button>';
+    html += '</div>';
+  });
+  log.innerHTML = html;
+
+  log.querySelectorAll('.del').forEach(b => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const d = b.dataset.date;
+      if (confirm('Verwijderen?')) {
+        state.weights = state.weights.filter(w => w.date !== d);
+        save();
+        renderWeights();
+      }
+    });
+  });
+}
+
+function renderShop() {
+  const list = document.getElementById('shop-list');
+  let html = '';
+  SHOP_ITEMS.forEach(it => {
+    const bought = state.shop[it.id];
+    html += '<div class="shop-item' + (bought ? ' bought' : '') + '" data-id="' + it.id + '">';
+    html += '<div class="check"><svg viewBox="0 0 14 14" fill="none" stroke="#0a0e14" stroke-width="2.5"><path d="M2 7l3 3 7-7"/></svg></div>';
+    html += '<div class="shop-body">';
+    html += '<div class="shop-name">' + it.name + '</div>';
+    html += '<div class="shop-meta">' + it.meta + '</div>';
+    html += '</div>';
+    html += '<div class="shop-price">' + it.price + '</div>';
+    html += '</div>';
+  });
+  list.innerHTML = html;
+
+  list.querySelectorAll('.shop-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.id;
+      state.shop[id] = !state.shop[id];
+      save();
+      renderShop();
+    });
+  });
+
+  // have list
+  const have = document.getElementById('have-list');
+  let h = '';
+  HAVE_ITEMS.forEach(it => {
+    h += '<div class="shop-item bought">';
+    h += '<div class="check" style="background:var(--accent);border-color:var(--accent)"><svg viewBox="0 0 14 14" fill="none" stroke="#0a0e14" stroke-width="2.5" style="display:block"><path d="M2 7l3 3 7-7"/></svg></div>';
+    h += '<div class="shop-body">';
+    h += '<div class="shop-name" style="text-decoration:none">' + it.name + '</div>';
+    h += '<div class="shop-meta">' + it.meta + '</div>';
+    h += '</div></div>';
+  });
+  have.innerHTML = h;
+}
+
+// ===== EVENTS =====
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('view-' + t.dataset.view).classList.add('active');
+  });
+});
+
+document.querySelectorAll('#day-toggle button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#day-toggle button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.dayType = b.dataset.type;
+    const today = getToday();
+    if (today.type !== b.dataset.type) {
+      today.type = b.dataset.type;
+      today.done = []; // reset bij wisseling
+    }
+    save();
+    renderChecklist();
+  });
+});
+
+document.getElementById('reset-day').addEventListener('click', () => {
+  if (confirm('Vandaag resetten?')) {
+    const today = getToday();
+    today.done = [];
+    save();
+    renderChecklist();
+  }
+});
+
+document.getElementById('add-weight').addEventListener('click', () => {
+  const input = document.getElementById('weight-in');
+  const v = parseFloat(input.value);
+  if (isNaN(v) || v < 30 || v > 300) {
+    alert('Voer een geldig gewicht in (kg)');
+    return;
+  }
+  const k = todayKey();
+  state.weights = state.weights.filter(w => w.date !== k);
+  state.weights.push({ date: k, kg: v });
+  save();
+  input.value = '';
+  renderWeights();
+});
+
+document.getElementById('weight-in').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('add-weight').click();
+});
+
+// ===== INIT =====
+load();
+document.getElementById('today-date').textContent = fmtDate();
+
+// set initial day toggle
+const todayData = getToday();
+state.dayType = todayData.type;
+document.querySelectorAll('#day-toggle button').forEach(b => {
+  b.classList.toggle('active', b.dataset.type === state.dayType);
+});
+
+renderChecklist();
+renderWeights();
+renderShop();
+</script>
+
+</body>
+</html>
